@@ -1,0 +1,70 @@
+const pozaImg = (p, alt) => { const im = h('img', { alt }); if (POZE_C.has(p)) im.src = POZE_C.get(p); else pozaIa(p).then(u => { if (u) { POZE_C.set(p, u); im.src = u; } }).catch(() => {}); return im; };
+const pozaNoua = f => { const i = h('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-label': 'Alege poza', onchange: async () => { try { const u = await micsoreaza(i.files[0]), k = id(); await pozaPune(k, u); f(k); salveaza(); deseneaza(); } catch (e) { toast('Poza nu s-a putut citi. Încearcă JPG sau PNG.'); } } }); return i; };
+const golCard = (icon, t1, t2, sub, ...c) => h('section', { class: 'card gol' }, h('span', { class: 'rot mare2' }, ic(icon)), h('h2', {}, titlu(t1, t2)), h('p', { class: 'sub' }, sub), ...c);
+const formular = (t1, t2, camp, da, f) => { const er = h('p', { class: 'eroare', role: 'alert' }), fo = h('form', { onsubmit: e => { e.preventDefault(); const r = f(); if (r) er.textContent = r; else { salveaza(); inchide(); deseneaza(); } } }, h('h2', {}, titlu(t1, t2)), camp, er, h('div', { class: 'butoane' }, h('button', { class: 'b tare' }, da), buton('Renunț', inchide))); fereastra(fo); const i = fo.querySelector('input:not([hidden])'); if (i) i.focus(); };
+const intreg = v => { const s = v.trim().replace(/^(\d{1,2})[. ](\d{3})$/, '$1$2'); return /^\d{1,5}$/.test(s) ? +s : NaN; };
+
+/* Jurnal */
+const INTREB = ['Ce ți-a plăcut cel mai mult azi?', 'Ce ai vrea să ții minte din ziua asta?', 'Pentru ce ai vrea să ai timp mâine?', 'Cine ți-a făcut ziua mai bună?', 'Ce te-a surprins?', 'Ce ai lăsa în urmă?', 'Când te-ai simțit cel mai tu?', 'Ce ai învățat azi, oricât de mic?', 'Ce te-a obosit și ce te-a încărcat?', 'Ce ți-ai spune dimineață, știind cum a fost?', 'Ce miros, gust sau sunet păstrezi din azi?', 'Cu ce ești mândră?', 'Ce mai așteaptă și poate să aștepte?'];
+let cautJ = '';
+function pgJur() {
+  const Z = ziua(zi), a = azi(), k = zi, f = pozaNoua(p => { S.zile[k] = Object.assign(ziua(k), { pozeJ: ziua(k).pozeJ.concat(p) }); });
+  const lista = h('div', { class: 'pagini' }), arata = () => { const q = simplu(cautJ), l = Object.keys(S.zile).filter(d => { const z = ziua(d); return (z.jur.trim() || z.bune.some(b => b.trim()) || z.pozeJ.length) && (!q || simplu(z.jur + ' ' + z.bune.join(' ')).includes(q)); }).sort().reverse();
+    lista.replaceChildren(...(l.length ? l.slice(0, 40).map(d => { const z = ziua(d); return h('button', { type: 'button', class: d === zi ? 'on' : '', onclick: () => { zi = d; deseneaza(); scrollTo(0, 0); } }, h('b', {}, scurt(d) + ' ' + d.slice(0, 4)), h('span', {}, (z.jur || z.bune.filter(Boolean).join(', ') || 'Poze').slice(0, 110)), z.stare > 0 && svg(fata(z.stare), 'fm')); }) : [h('p', { class: 'sub' }, q ? 'Nimic cu textul acesta.' : 'Paginile scrise apar aici.')])); }; arata();
+  const t = h('textarea', { id: 'jur', rows: 9, value: Z.jur, 'aria-label': 'Jurnal', placeholder: 'Scrie cum îți vine…', oninput: () => { scrieZi(k, { jur: t.value }); } });
+  return [cap('Jurnalul', 'tău', frumos(zi) + ' ' + zi.slice(0, 4), iconBtn('st', 'Ziua dinainte', () => { zi = plus(zi, -1); deseneaza(); }), zi !== a && buton('Azi', () => { zi = a; deseneaza(); }), iconBtn('dr', 'Ziua următoare', () => { zi = plus(zi, 1); deseneaza(); })),
+    h('div', { class: 'doua lat' }, h('div', {}, h('section', { class: 'card foaie' }, h('p', { class: 'intreb' }, INTREB[Math.abs(intre('2027-01-01', zi)) % INTREB.length]), t, f, Z.pozeJ.length > 0 && h('div', { class: 'polar' }, Z.pozeJ.map(p => h('div', {}, pozaImg(p, 'Poză din ' + scurt(zi)), iconBtn('x', 'Șterge poza', () => cuUndo('Poză ștearsă', () => scrieZi(k, { pozeJ: ziua(k).pozeJ.filter(x => x !== p) })), 'mic')))), h('div', { class: 'butoane' }, buton('+ O poză din ziua asta', () => f.click()), h('small', {}, 'Se salvează singur'))), cBune(zi)),
+      h('div', {}, card('caiet', titlu('Paginile', 'tale'), null, h('input', { id: 'cautJ', value: cautJ, placeholder: 'Caută în jurnal', 'aria-label': 'Caută în jurnal', oninput: e => { cautJ = e.target.value; arata(); } }), lista)))];
+}
+
+/* Răsfăț */
+let _resp;
+function respira() {
+  clearInterval(_resp); const t = h('b', {}, 'Inspiră'), n = h('small', {}, 'Un minut'), c = h('div', { class: 'cerc' }), s0 = Date.now(); let faza = '';
+  fereastra(h('div', { class: 'centru' }, h('h2', {}, titlu('Respiră', 'cu mine')), h('div', { class: 'respira' }, c, h('div', {}, t, n)), buton('Mi-e mai bine', inchide, 'tare')));
+  const pas = () => { if (!c.isConnected) return clearInterval(_resp); const s = (Date.now() - s0) / 1000; if (s >= 70) { clearInterval(_resp); t.textContent = 'Gata'; n.textContent = 'Bravo ție'; c.style.transform = 'scale(.6)'; return; } const q = s % 14, f = q < 4 ? 'Inspiră' : q < 8 ? 'Ține' : 'Expiră'; n.textContent = 'încă ' + Math.ceil(70 - s) + ' secunde'; if (f !== faza) { faza = f; t.textContent = f; c.style.transition = `transform ${f === 'Inspiră' ? 4 : f === 'Ține' ? .3 : 6}s ease-in-out`; c.style.transform = f === 'Expiră' ? 'scale(.55)' : 'scale(1)'; } };
+  c.style.transform = 'scale(.55)'; setTimeout(pas, 60); _resp = setInterval(pas, 200);
+}
+let ales = null;
+function pgRas() {
+  const k = azi(), R = Object.assign({}, ziua(k).rit), n = S.ritualuri.filter(r => R[r.id]).length, em = h('select', { id: 'ritIc', 'aria-label': 'Semn' }, ['🌸', '🛁', '🍵', '🎧', '💅', '🧘‍♀️', '🌙', '🍫', '🎨', '💌'].map(x => h('option', {}, x)));
+  return [cap('Puțin timp', 'pentru tine', n ? (n === 1 ? 'Un răsfăț azi' : n + ' răsfățuri azi') : 'Alege unul mic, e de ajuns', buton('Respiră un minut', respira), buton('Alege tu pentru mine', () => { const l = S.ritualuri.filter(r => !R[r.id] && r.id !== ales); if (!l.length) return toast('Le-ai făcut pe toate azi'); ales = l[Math.floor(Math.random() * l.length)].id; deseneaza(); const e = document.querySelector('.ritual.ales'); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 'tare')),
+    h('div', { class: 'rituri' }, S.ritualuri.map(r => h('section', { class: 'card ritual' + (R[r.id] ? ' on' : '') + (ales === r.id ? ' ales' : '') }, h('i', {}, r.ic), h('h2', {}, r.n), ales === r.id && h('small', {}, 'Asta ți-am ales'), buton(R[r.id] ? '✓ Mi-am făcut timp' : 'Îmi fac timp', () => { R[r.id] = !R[r.id]; if (ales === r.id) ales = null; scrieZi(k, { rit: R }); deseneaza(); }, R[r.id] ? '' : 'tare'), iconBtn('x', 'Șterge ' + r.n, () => cuUndo('Șters', () => { S.ritualuri = S.ritualuri.filter(x => x.id !== r.id); }), 'mic')))),
+    h('section', { class: 'card' }, adauga('rit', 'Alt răsfăț care îți place', v => { S.ritualuri.push({ id: id(), ic: em.value, n: v }); salveaza(); deseneaza(); }, em))];
+}
+
+/* Călătorii */
+function pgCalat() {
+  const a = azi(), nou = c => { const n = h('input', { value: c ? c.n : '', maxlength: 60, placeholder: 'Lisabona' }), d1 = h('input', { type: 'date', value: c ? c.d1 : '' }), d2 = h('input', { type: 'date', value: c ? c.d2 : '' }), b = h('select', {}, h('option', { value: '' }, 'Fără borcan'), S.borcane.map(x => { const o = h('option', { value: x.id }, x.n); o.selected = !!c && c.borcan === x.id; return o; }));
+    formular(c ? 'Schimbă' : 'O călătorie', c ? 'călătoria' : 'nouă', [h('label', {}, 'Unde?', n), h('div', { class: 'perechi' }, h('label', {}, 'Plecare', d1), h('label', {}, 'Întoarcere', d2)), h('label', {}, 'Borcanul de economii', b)], 'Salvează', () => { if (!n.value.trim()) return 'Scrie unde mergi.'; if (!d1.value) return 'Alege ziua plecării.'; if (d2.value && d2.value < d1.value) return 'Întoarcerea e înaintea plecării.'; const v = { n: n.value.trim(), d1: d1.value, d2: d2.value || d1.value, borcan: b.value }; if (c) Object.assign(c, v); else S.calatorii.push(Object.assign(v, { id: id(), lista: [], poza: null })); }); };
+  const BAG = ['Buletin sau pașaport', 'Încărcător', 'Periuță de dinți', 'Medicamente', 'Lenjerie', 'Pijamale', 'Ceva gros pentru seară', 'Căști'];
+  return [cap('Unde', 'mergem?', 'Zile până la plecare, bagaj și bani puși deoparte', buton('+ Călătorie nouă', () => nou(), 'tare')),
+    S.calatorii.length ? h('div', { class: 'doua egal' }, S.calatorii.slice().sort((x, y) => (x.d2 < a) - (y.d2 < a) || x.d1.localeCompare(y.d1)).map(c => { const n = intre(a, c.d1), g = c.lista.filter(x => x.d).length, b = S.borcane.find(x => x.id === c.borcan), f = pozaNoua(p => { c.poza = p; });
+      return h('section', { class: 'card bilet' }, h('div', { class: 'vedere' }, c.poza ? pozaImg(c.poza, c.n) : svg(SCENE[0], 'scena'), h('div', {}, h('b', {}, c.d2 < a ? '✓' : n > 0 ? n : '♥'), h('small', {}, c.d2 < a ? 'amintire' : n > 0 ? (n === 1 ? 'zi rămasă' : (n % 100 > 0 && n % 100 < 20 ? '' : 'de ') + 'zile rămase') : 'ești acolo'))), h('h2', {}, c.n), h('p', { class: 'sub' }, scurt(c.d1) + ' – ' + scurt(c.d2) + ' ' + c.d2.slice(0, 4)), b && h('div', {}, h('small', {}, `${b.n}: ${lei(inBorcan(b))} din ${lei(b.tinta)}`), bara(inBorcan(b) / b.tinta * 100)),
+        h('h3', {}, `Bagajul${c.lista.length ? ` · ${g} din ${c.lista.length}` : ''}`), c.lista.map(x => h('div', { class: 'rand' + (x.d ? ' gata' : '') }, bifa(x.d, x.t, () => { x.d = !x.d; salveaza(); deseneaza(); }), h('span', {}, x.t), iconBtn('x', 'Șterge ' + x.t, () => cuUndo('Șters', () => { c.lista = c.lista.filter(y => y.id !== x.id); }), 'mic'))), adauga('bag' + c.id, 'Pune în bagaj', v => { c.lista.push({ id: id(), t: v, d: false }); salveaza(); deseneaza(); }), !c.lista.length && buton('Pune lista de bază', () => { c.lista = BAG.map(t => ({ id: id(), t, d: false })); salveaza(); deseneaza(); }), f,
+        h('div', { class: 'butoane' }, buton(c.poza ? 'Altă poză' : 'Pune o poză', () => f.click()), buton('Schimbă', () => nou(c)), buton('Șterge', () => cuUndo('Călătorie ștearsă', () => { S.calatorii = S.calatorii.filter(x => x.id !== c.id); }), 'pal'))); })) : golCard('avion', 'Prima', 'călătorie', 'Pune o dată și începe numărătoarea.', buton('+ Călătorie nouă', () => nou(), 'tare'))];
+}
+
+/* Ritmul meu: din ce e deja notat */
+let anR = +azi().slice(0, 4);
+function observatii() {
+  const z = Object.values(S.zile), med = l => l.reduce((a, b) => a + b, 0) / l.length, r = [], cmp = (f, n1, n2, t) => { const s = z.filter(x => x.stare), a = s.filter(f), b = s.filter(x => !f(x)); if (a.length < n1 || b.length < n2) return; const A = med(a.map(x => x.stare)), B = med(b.map(x => x.stare)), v = n => n.toFixed(1).replace('.', ','); if (Math.abs(A - B) >= .3) r.push(`${t}, starea ta e în medie ${v(A)} din 5, față de ${v(B)} în rest.`); };
+  cmp(x => x.somn >= 420, 4, 4, 'În zilele cu cel puțin 7 ore de somn'); cmp(x => x.apa >= S.apaTinta, 4, 4, 'În zilele când bei toată apa'); cmp(x => Object.values(x.rit || {}).some(Boolean), 4, 4, 'În zilele cu un răsfăț'); return r;
+}
+function pgRitm() {
+  const p = anR + '-01-01', u = anR + '-12-31', l0 = luniDin(p), sapt = Math.ceil((intre(l0, u) + 1) / 7), a = azi(), cate = {}; S.obiceiuri.forEach(o => Object.keys(o.zile).forEach(k => cate[k] = (cate[k] || 0) + 1));
+  const S7 = Array.from({ length: 7 }, (_, i) => plus(a, i - 6)), et = S7.map(k => ZS[ziSapt(k)]), som = S7.map(k => ziua(k).somn / 60), ap = S7.map(k => ziua(k).apa), cu = som.filter(Boolean), ob = observatii();
+  let g = ''; for (let i = 0; i < sapt * 7; i++) { const k = plus(l0, i); if (k < p || k > u) continue; const n = Math.min(4, cate[k] || 0); g += `<rect x="${Math.floor(i / 7) * 14}" y="${i % 7 * 14}" width="11" height="11" rx="3" class="q${n}${k === a ? ' az' : ''}"><title>${scurt(k)}: ${cate[k] || 0}</title></rect>`; }
+  let st = ''; for (let m = 0; m < 12; m++) for (let d = 1; d <= new Date(anR, m + 1, 0).getDate(); d++) { const k = anR + '-' + p2(m + 1) + '-' + p2(d), v = (S.zile[k] || {}).stare || 0; st += `<circle cx="${40 + d * 15}" cy="${12 + m * 17}" r="${v ? 1.800 + v * 1.050 : 1.100}" class="${v ? 'plin' : 'vid'}"><title>${scurt(k)}: ${v ? NUME_STARE[v] : 'nenotat'}</title></circle>`; }
+  return [cap('Ritmul', 'tău', 'Se umple singur, din ce notezi zilnic'), h('div', { class: 'navluna' }, iconBtn('st', 'Anul trecut', () => { anR--; deseneaza(); }), h('b', {}, anR), iconBtn('dr', 'Anul viitor', () => { anR++; deseneaza(); })),
+    card('floare', titlu('Obiceiurile', 'zi de zi'), 'Pătrat mai plin, mai multe obiceiuri în ziua aceea', h('div', { class: 'derul' }, svg(`<svg viewBox="0 0 ${sapt * 14} 98" class="harta" role="img" aria-label="Obiceiuri în ${anR}">${g}</svg>`))),
+    card('inima', titlu('Stările', 'anului'), 'Cercul mai mare înseamnă o zi mai bună', h('div', { class: 'derul' }, svg(`<svg viewBox="0 0 516 210" class="stari" role="img" aria-label="Stări în ${anR}">${LUNI.map((n, i) => `<text x="0" y="${16 + i * 17}">${n.slice(0, 3)}</text>`).join('')}${st}</svg>`))),
+    h('div', { class: 'doua' }, h('div', {}, card('luna', titlu('Somnul,', '7 zile'), cu.length ? 'În medie ' + (cu.reduce((x, y) => x + y, 0) / cu.length).toFixed(1).replace('.', ',') + ' ore' : 'Încă nenotat', bare(som, et, 10, x => x.toFixed(1).replace('.', ',')))), h('div', {}, card('apa', titlu('Apa,', '7 zile'), 'Ținta e de ' + S.apaTinta + ' pahare', bare(ap, et, Math.max(S.apaTinta, ...ap))))),
+    card('stea', titlu('Ce se', 'vede'), ob.length ? 'Din propriile tale notițe' : 'Apare după câteva săptămâni de stare, somn și apă notate', ob.map(t => h('p', {}, t)))];
+}
+
+/* Pe scurt, pe pagina Azi: doar trimiteri */
+function cScurt() {
+  const a = azi(), c = S.calatorii.filter(x => x.d2 >= a).sort((x, y) => x.d1.localeCompare(y.d1))[0], k = S.carti.find(citesc), m = miscSapt().reduce((s, x) => s + x.min, 0), n = nivel(), l = (i, t, s, p) => h('button', { type: 'button', class: 'rand trim', onclick: () => mergi(p) }, ic(i), h('span', {}, t, h('small', {}, s)), ic('dr'));
+  return card('stea', titlu('Pe', 'scurt'), null, l('floare', 'Copacul e la nivelul ' + n, `Încă ${prag(n + 1) - xp()} puncte până la ${n + 1}`, 'grad'), c && l('avion', c.n, intre(a, c.d1) > 0 ? 'Peste ' + zileTxt(intre(a, c.d1)) : 'Acum', 'cal2'), k && l('carte', k.n, `Pagina ${k.cit} din ${k.pag}`, 'carti'), l('misc', `${m} din ${S.tintaMisc} min de mișcare`, 'Săptămâna asta', 'misc'), l('ras', 'Ceva bun pentru tine', 'Alege un răsfăț mic', 'ras'));
+}
