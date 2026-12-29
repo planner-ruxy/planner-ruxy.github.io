@@ -60,7 +60,7 @@ function incarca() {
 }
 function salveaza() {
   uitaUndo();
-  try { localStorage.setItem(CHEIE, JSON.stringify(S)); return true; }
+  try { localStorage.setItem(CHEIE, JSON.stringify(S)); if (typeof SINC !== 'undefined') SINC.schimbat(); return true; }
   catch (e) { toast('Nu s-a putut salva. Fă o copie din Setări.'); return false; }
 }
 const ziua = k => Object.assign({ todo: [], apa: 0, somn: 0, cum: '', stare: 0, energie: '', vreau: '', supl: {}, bune: ['', '', ''], spus: false, jur: '', pozeJ: [], rit: {} }, S.zile[k]);
@@ -80,7 +80,7 @@ const pozaPune = (i, u) => pozeOp('readwrite', s => s.put(u, i));
 const pozaIa = i => pozeOp('readonly', s => s.get(i));
 const pozeSterge = () => { POZE_C.clear(); return pozeOp('readwrite', s => s.clear()); }, POZE_C = new Map();   // POZE_C: pozele deja citite, ca să nu clipească la fiecare apăsare
 // orice loc nou cu poze trebuie adăugat aici: din listă se fac și curățenia, și copia de siguranță
-const toatePozele = () => [...new Set([...S.poze, ...Object.values(S.zile).flatMap(z => z.pozeJ || []), ...S.calatorii.map(c => c.poza).filter(Boolean), ...S.album.map(a => a.p)])];
+const toatePozele = (s = S) => [...new Set([...s.poze, ...Object.values(s.zile).flatMap(z => z.pozeJ || []), ...s.calatorii.map(c => c.poza).filter(Boolean), ...s.album.map(a => a.p)])];
 async function curataPoze() {           // șterge pozele rămase fără loc pe panou
   try { const chei = await pozeOp('readonly', s => s.getAllKeys());
     const bune = toatePozele(); for (const c of chei) if (!bune.includes(c)) await pozeOp('readwrite', s => s.delete(c)); } catch (e) {}

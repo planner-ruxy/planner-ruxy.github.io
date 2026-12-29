@@ -141,6 +141,6 @@ function pgAlb() {
   const f = h('input', { type: 'file', id: 'pozeF', accept: 'image/*', multiple: true, hidden: true, 'aria-label': 'Alege poze pentru album', onchange: () => { const l = [...f.files]; f.value = ''; pozeAlbum(l); } }), n = S.album.length, tot = foiTot(); if (pagA < 0) pagA = Math.max(0, Math.ceil(n / (2 * PE_PAG)) - 1); pagA = Math.min(pagA, tot - 1);
   const st = iconBtn('st', 'Foile dinainte', () => intoarce(-1)), dr = iconBtn('dr', 'Foile următoare', () => intoarce(1)); st.id = 'albSt'; dr.id = 'albDr'; st.disabled = pagA < 1; dr.disabled = pagA >= tot - 1;
   if (ultima !== 'alb') queueMicrotask(deschideAlbumul);
-  return [cap('Albumul', 'cu amintiri', n ? `${n === 1 ? 'O poză' : n + (n % 100 > 0 && n % 100 < 20 ? '' : ' de') + ' poze'}. Rămân doar pe dispozitivul acesta.` : 'Alege pozele preferate și le pun în rame Instax, în culori pastel', f, buton('+ Adaugă poze', () => f.click(), 'tare')),
+  return [cap('Albumul', 'cu amintiri', n ? `${n === 1 ? 'O poză' : n + (n % 100 > 0 && n % 100 < 20 ? '' : ' de') + ' poze'}. Rămân doar la tine.` : 'Alege pozele preferate și le pun în rame Instax, în culori pastel', f, buton('+ Adaugă poze', () => f.click(), 'tare')),
     tot > 1 && h('div', { class: 'navluna navAl' }, st, h('b', {}, `Foile ${pagA * 2 + 1}-${pagA * 2 + 2} din ${tot * 2}`), dr), h('div', { class: 'raftAl' }, albumul(pagA))];
 }
